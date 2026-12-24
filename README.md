@@ -47,7 +47,8 @@ python3 eval/run_eval.py    # needs the backend running; makes paid API calls
 - **Ingest** (`backend/app/ingest.py`): splits files into overlapping chunks that never cross
   a page or section. Unchanged files are skipped by content hash.
 - **Retrieve** (`backend/app/retrieval.py`): SQLite FTS5 keyword search ranked by BM25. It
-  matches word stems, not synonyms.
+  matches word stems, not synonyms. Words found in most files are ignored, and short files
+  that match are sent in full.
 - **Answer** (`backend/app/llm.py`): sends the retrieved chunks to Claude with API citations
   turned on. The backend checks every quote against its chunk, and a reply without a
   verified citation becomes `Not found in docs`.

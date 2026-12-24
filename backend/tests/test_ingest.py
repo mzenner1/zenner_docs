@@ -55,6 +55,15 @@ def test_pdf_form_labels_stay_next_to_their_values(docs):
     assert parsed.chunks[0].text == "Wages Tax\n111.11 222.22"
 
 
+def test_letter_spaced_capitals_stay_one_word():
+    pdf = FPDF()
+    pdf.set_font("Helvetica", size=10)
+    pdf.set_char_spacing(2.2)
+    pdf.add_page()
+    pdf.text(20, 20, "PORK")
+    assert parse(".pdf", bytes(pdf.output())).chunks[0].text == "PORK"
+
+
 def test_password_protected_pdf_is_reported(docs):
     pdf = FPDF()
     pdf.set_encryption(owner_password="owner", user_password="user")

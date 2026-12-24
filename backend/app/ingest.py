@@ -9,6 +9,7 @@ import io
 import logging
 import re
 import sqlite3
+from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -23,8 +24,11 @@ log = logging.getLogger(__name__)
 SUPPORTED = {".pdf", ".md", ".txt"}
 CHUNK_CHARS = 1500
 OVERLAP_CHARS = 250
+# A line in over half the files is site navigation or a footer, not content.
+# Small collections are exempt: a few similar forms can share real lines.
+BOILERPLATE_MIN_FILES = 10
 # Bump when parsing or chunking changes, so unchanged files are re-indexed.
-INDEX_VERSION = 2
+INDEX_VERSION = 3
 
 HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$")
 # pdfplumber writes (cid:N) for characters whose font has no usable text mapping.
@@ -87,7 +91,8 @@ def parse_pdf(data: bytes) -> Parsed:
         count = len(pdf.pages)
         for number, page in enumerate(pdf.pages, start=1):
             # A gap relative to font size separates words in both small and large print.
-            text = page.extract_text(x_tolerance_ratio=0.2).replace("\x00", "")
+            # Below 0.25, letter-spaced capitals break apart ("P ORK").
+            text = page.extract_text(x_tolerance_ratio=0.25).replace("\x00", "")
             text = UNREADABLE.sub("\ufffd", text)
             chunks += [Chunk(piece, page=number) for _, piece in split_text(text)]
             page.close()  # frees the page's cached layout
@@ -174,10 +179,6 @@ def find_files(docs_dir: Path) -> dict[str, Path]:
 
 
 def remove_document(conn: sqlite3.Connection, document_id: int) -> None:
-    conn.execute(
-        "DELETE FROM chunks_fts WHERE rowid IN (SELECT id FROM chunks WHERE document_id = ?)",
-        (document_id,),
-    )
     conn.execute("DELETE FROM chunks WHERE document_id = ?", (document_id,))
     conn.execute("DELETE FROM documents WHERE id = ?", (document_id,))
 
@@ -192,14 +193,44 @@ def store_document(
         (file, fingerprint, parsed.pages, now, parsed.error),
     ).lastrowid
     for chunk in parsed.chunks:
-        chunk_id = conn.execute(
+        conn.execute(
             "INSERT INTO chunks (document_id, page, section, text) VALUES (?, ?, ?, ?)",
             (document_id, chunk.page, chunk.section, chunk.text),
-        ).lastrowid
-        conn.execute(
-            "INSERT INTO chunks_fts (rowid, text, section, file) VALUES (?, ?, ?, ?)",
-            (chunk_id, chunk.text, chunk.section or "", file),
         )
+
+
+def rebuild_search(conn: sqlite3.Connection) -> None:
+    """Refill the search index, leaving out lines repeated across most files.
+
+    Only searching is affected: chunks keep their full text for citations.
+    """
+    rows = conn.execute(
+        "SELECT c.id, c.document_id, c.section, c.text, d.file"
+        " FROM chunks c JOIN documents d ON d.id = c.document_id ORDER BY c.id"
+    ).fetchall()
+    lines_by_file: dict[int, set[str]] = {}
+    for row in rows:
+        lines = (line.strip() for line in row["text"].splitlines())
+        lines_by_file.setdefault(row["document_id"], set()).update(lines)
+    counts = Counter(line for lines in lines_by_file.values() for line in lines)
+    total = len(lines_by_file)
+    repeated = {
+        line for line, n in counts.items() if total >= BOILERPLATE_MIN_FILES and n > total / 2
+    }
+
+    conn.execute("DELETE FROM chunks_fts")
+    conn.executemany(
+        "INSERT INTO chunks_fts (rowid, text, section, file) VALUES (?, ?, ?, ?)",
+        (
+            (
+                row["id"],
+                "\n".join(x for x in row["text"].splitlines() if x.strip() not in repeated),
+                row["section"] or "",
+                row["file"],
+            )
+            for row in rows
+        ),
+    )
 
 
 def reindex(conn: sqlite3.Connection, docs_dir: Path) -> dict:
@@ -243,6 +274,8 @@ def reindex(conn: sqlite3.Connection, docs_dir: Path) -> dict:
         if parsed.error:
             result["errors"].append({"file": file, "error": parsed.error})
 
+    if result["added"] or result["updated"] or result["removed"]:
+        rebuild_search(conn)
     conn.execute(
         "INSERT OR REPLACE INTO meta VALUES ('last_indexed', ?)",
         (datetime.now(timezone.utc).isoformat(timespec="seconds"),),

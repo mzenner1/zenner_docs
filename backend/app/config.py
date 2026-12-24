@@ -17,7 +17,7 @@ class Settings:
     model: str = "claude-haiku-5-5"
     effort: str = "medium"
     fallbacks: str = ""
-    top_k: int = 12
+    top_k: int = 60
 
 
 def load_settings() -> Settings:

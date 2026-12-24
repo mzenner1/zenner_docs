@@ -43,7 +43,7 @@ def ask(client, question):
 
 
 def test_pdf_answer_matches_the_spec_contract(indexed, model):
-    model.reply = response(("It lasts 24 months.", [(0, "The warranty lasts 24 months.")]))
+    model.reply = response(("It lasts 24 months.", [(1, "The warranty lasts 24 months.")]))
     assert ask(indexed, "How long is the warranty?").json() == {
         "answer": "It lasts 24 months.",
         "citations": [
@@ -52,7 +52,7 @@ def test_pdf_answer_matches_the_spec_contract(indexed, model):
         "found": True,
     }
     sent = model.requests[0]["messages"][0]["content"]
-    assert sent[0]["title"] == "manual.pdf, page 2"
+    assert [d["title"] for d in sent[:2]] == ["manual.pdf, page 1", "manual.pdf, page 2"]
     assert sent[0]["citations"] == {"enabled": True}
 
 
