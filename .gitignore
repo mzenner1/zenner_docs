@@ -1,0 +1,20 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+backend/.venv/
+backend/.python/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Frontend
+node_modules/
+frontend/dist/
+
+# Personal documents and the index built from them
+data/docs/*
+!data/docs/.gitkeep
+data/index.sqlite*
