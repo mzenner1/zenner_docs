@@ -1,4 +1,4 @@
-# Zenner Docs
+# DocSearch
 
 Ask plain-English questions about your own PDF, Markdown and TXT files. Answers come only
 from those files, each with the file, page or section, and exact excerpt it relies on.
@@ -28,8 +28,8 @@ cd frontend && npm run dev  # development UI, proxies /api to port 8001
 
 Put files in `data/docs/` (subfolders work) and press **Re-index Docs**.
 
-To deploy, install `deploy/zenner-docs.service` in `/etc/systemd/system/` and
-`deploy/zenner_docs.local.conf` in `/etc/apache2/sites-available/`. Apache needs
+To deploy, install `deploy/docsearch.service` in `/etc/systemd/system/` and
+`deploy/docsearch.local.conf` in `/etc/apache2/sites-available/`. Apache needs
 `proxy` and `proxy_http`.
 
 There is no login: anyone who can reach the site can query the documents.

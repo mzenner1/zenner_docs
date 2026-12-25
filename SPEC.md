@@ -1,13 +1,13 @@
-# Zenner Docs — v1 Specification
+# DocSearch — v1 Specification
 
 ## Overview
 
-**Zenner Docs** is a self-hosted personal knowledge search app (lightweight RAG) that answers plain-English questions using *only* documents placed in a local folder, returning exact file and page/section citations.
+**DocSearch** is a self-hosted personal knowledge search app (lightweight RAG) that answers plain-English questions using *only* documents placed in a local folder, returning exact file and page/section citations.
 
 ## Directory Structure
 
 ```text
-/var/www/html/zenner_docs/
+/var/www/html/docsearch/
 ├── backend/           # Python FastAPI service + venv
 │   ├── app/           # API routes, ingest, retrieval, LLM client
 │   ├── requirements.txt
@@ -62,10 +62,10 @@
 
 ```apache
 <VirtualHost *:80>
-    ServerName docs.zenner.local
+    ServerName docsearch.local
 
-    DocumentRoot /var/www/html/zenner_docs/frontend/dist
-    <Directory /var/www/html/zenner_docs/frontend/dist>
+    DocumentRoot /var/www/html/docsearch/frontend/dist
+    <Directory /var/www/html/docsearch/frontend/dist>
         AllowOverride All
         Require all granted
         FallbackResource /index.html

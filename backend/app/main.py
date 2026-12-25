@@ -1,4 +1,4 @@
-"""Zenner Docs HTTP API."""
+"""DocSearch HTTP API."""
 
 import threading
 from typing import Annotated
@@ -14,7 +14,7 @@ settings = load_settings()
 reindex_lock = threading.Lock()
 
 app = FastAPI(
-    title="Zenner Docs",
+    title="DocSearch",
     docs_url="/api/swagger",
     redoc_url=None,
     openapi_url="/api/openapi.json",

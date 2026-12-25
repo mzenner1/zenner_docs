@@ -1,9 +1,9 @@
-# Zenner Docs — CLAUDE.md
+# DocSearch — CLAUDE.md
 
 ## Environment & Deployment
 
 * **Host:** WSL2 Ubuntu, managed in VS Code.
-* **Root Path:** `/var/www/html/zenner-docs`
+* **Root Path:** `/var/www/html/docsearch`
 * **Web Server:** Apache serves the built TypeScript frontend (`frontend/dist`) and reverse-proxies `/api` to the local Python backend (`http://127.0.0.1:8001/api`).
 * **Process:** Keep v1 runnable without Docker (use a Python `venv` and `uvicorn`, ready for a `systemd` unit).
 

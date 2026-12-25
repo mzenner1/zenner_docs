@@ -46,7 +46,7 @@ export function DocumentPanel() {
 
   return (
     <aside>
-      <h1>Zenner Docs</h1>
+      <h1>DocSearch</h1>
       <button
         type="button"
         disabled={busy}

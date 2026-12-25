@@ -1,0 +1,14 @@
+[Unit]
+Description=DocSearch API
+After=network.target
+
+[Service]
+User=zennermp
+WorkingDirectory=/var/www/html/docsearch/backend
+ExecStart=/var/www/html/docsearch/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8001
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
